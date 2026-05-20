@@ -12,14 +12,14 @@
 </head>
 <body>
 
-  <!-- Particle canvas -->
+
   <canvas id="particles"></canvas>
-  <!-- Screen flash on outcome -->
+  
   <div class="flash-overlay" id="flashOverlay"></div>
 
   <div class="page-wrapper">
 
-    <!-- ── HEADER ──────────────────────────────────────── -->
+    
     <header>
       <p class="header-eyebrow">Path of Exile · Sacred Grove</p>
       <h1>Harvest<br>Card Gamble</h1>
@@ -33,10 +33,10 @@
 
     <main>
 
-      <!-- ── DEVICE ────────────────────────────────────── -->
+     
       <div class="device-wrapper">
         <div class="device device-corners" id="device">
-          <!-- corner span elements for CSS -->
+         
           <span class="c3"></span>
           <span class="c4"></span>
 
@@ -74,7 +74,7 @@
         </div>
       </div>
 
-      <!-- ── STATS ─────────────────────────────────────── -->
+      
       <div class="stats-grid">
         <div class="stat-box">
           <span class="stat-label">Total Rolls</span>
@@ -94,7 +94,7 @@
         </div>
       </div>
 
-      <!-- ── HISTORY ────────────────────────────────────── -->
+      
       <section class="history-section" aria-label="Roll History">
         <div class="section-head">
           <h2>Roll History</h2>
@@ -126,7 +126,7 @@
       &copy; Fan-made tool · Not affiliated with Grinding Gear Games
     </footer>
 
-  </div><!-- /.page-wrapper -->
+  </div>
 
   <script>
     /* ══════════════════════════════════════════════════
@@ -134,7 +134,7 @@
        All 25% outcomes: double · burn · same · modified
     ══════════════════════════════════════════════════ */
 
-    // ── OUTCOME DEFINITIONS ─────────────────────────
+  
     const OUTCOMES = [
       {
         key:       'double',
@@ -222,12 +222,12 @@
       return pool[pool.length - 1];
     }
 
-    // ── STATE ────────────────────────────────────────
+   
     const appState = {
       rolls: 0, doubled: 0, burned: 0, best: null, history: []
     };
 
-    // ── DOM REFS ─────────────────────────────────────
+    
     const $ = id => document.getElementById(id);
     const cardInput    = $('cardInput');
     const btnGamble    = $('btnGamble');
@@ -242,7 +242,7 @@
     const flashOverlay = $('flashOverlay');
     const historyBody  = $('historyBody');
 
-    // ── ADJUSTERS ────────────────────────────────────
+   
     btnMinus.addEventListener('click', () => {
       const v = parseInt(cardInput.value) || 1;
       if (v > 1) cardInput.value = v - 1;
@@ -254,7 +254,7 @@
       if (e.key === 'Enter') btnGamble.click();
     });
 
-    // ── MAIN GAMBLE HANDLER ──────────────────────────
+    
     btnGamble.addEventListener('click', () => {
       const input = parseInt(cardInput.value);
       if (!input || input < 1) { cardInput.focus(); return; }
@@ -264,19 +264,19 @@
       const delta   = outcome.delta(input, result);
       const desc    = outcome.desc[Math.floor(Math.random() * outcome.desc.length)];
 
-      // update state
+     
       appState.rolls++;
       if (outcome.key === 'double') appState.doubled++;
       if (outcome.key === 'burn')   appState.burned++;
       if (appState.best === null || result > appState.best) appState.best = result;
 
-      // screen flash
+      
       flashOverlay.style.background = outcome.flashBg;
       flashOverlay.classList.remove('active');
-      void flashOverlay.offsetWidth; // reflow
+      void flashOverlay.offsetWidth; 
       flashOverlay.classList.add('active');
 
-      // device shake on burn
+      
       if (outcome.key === 'burn') {
         device.classList.remove('shaking');
         void device.offsetWidth;
@@ -284,10 +284,10 @@
         device.addEventListener('animationend', () => device.classList.remove('shaking'), { once: true });
       }
 
-      // particles
+      
       spawnParticles(outcome.particle, outcome.key === 'double' ? 45 : 22);
 
-      // update result display
+      
       resultBox.className = `result-box visible ${outcome.stateClass}`;
       resultTitle.textContent  = outcome.title;
       resultNumber.textContent = result === 0
@@ -295,18 +295,18 @@
         : `${result} Card${result !== 1 ? 's' : ''}`;
       resultDesc.textContent = desc;
 
-      // update stats
+      
       $('statRolls').textContent  = appState.rolls;
       $('statDouble').textContent = appState.doubled;
       $('statBurn').textContent   = appState.burned;
       $('statBest').textContent   = appState.best !== null ? appState.best : '—';
 
-      // push to history and render
+      
       appState.history.unshift({ n: appState.rolls, input, outcome, result, delta });
       renderHistory();
     });
 
-    // ── HISTORY RENDER ───────────────────────────────
+    
     function renderHistory() {
       if (!appState.history.length) {
         historyBody.innerHTML = '<tr><td colspan="5" class="empty-history">No rolls yet. Feed the device.</td></tr>';
@@ -327,7 +327,7 @@
       }).join('');
     }
 
-    // ── CLEAR ────────────────────────────────────────
+    
     btnClear.addEventListener('click', () => {
       Object.assign(appState, { rolls: 0, doubled: 0, burned: 0, best: null, history: [] });
       ['statRolls','statDouble','statBurn'].forEach(id => $(id).textContent = '0');
@@ -336,7 +336,7 @@
       renderHistory();
     });
 
-    // ── PARTICLE SYSTEM ──────────────────────────────
+    
     const canvas  = $('particles');
     const ctx     = canvas.getContext('2d');
     let   ptcls   = [];
