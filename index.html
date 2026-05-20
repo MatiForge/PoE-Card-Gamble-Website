@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Path of Exile – Harvest Card Gamble Simulator. Spin the Sacred Grove device and test your fate.">
+  <meta property="og:title" content="Harvest Card Gamble — Path of Exile">
+  <meta property="og:description" content="Spin the Sacred Grove seed device. Will your cards double, burn, or twist?">
+  <meta name="theme-color" content="#00e5a0">
+  <title>Harvest Card Gamble — Path of Exile</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Particle canvas -->
+  <canvas id="particles"></canvas>
+  <!-- Screen flash on outcome -->
+  <div class="flash-overlay" id="flashOverlay"></div>
+
+  <div class="page-wrapper">
+
+    <!-- ── HEADER ──────────────────────────────────────── -->
+    <header>
+      <p class="header-eyebrow">Path of Exile · Sacred Grove</p>
+      <h1>Harvest<br>Card Gamble</h1>
+      <p class="header-sub">Feed the Seed Device · Tempt the Grove</p>
+      <div class="divider">
+        <div class="divider-seed-sm"></div>
+        <div class="divider-seed"></div>
+        <div class="divider-seed-sm"></div>
+      </div>
+    </header>
+
+    <main>
+
+      <!-- ── DEVICE ────────────────────────────────────── -->
+      <div class="device-wrapper">
+        <div class="device device-corners" id="device">
+          <!-- corner span elements for CSS -->
+          <span class="c3"></span>
+          <span class="c4"></span>
+
+          <p class="device-label">⬡ <span>Thaumaturgical Seed Device</span> ⬡</p>
+
+          <label class="input-label" for="cardInput">Number of Cards</label>
+          <div class="input-row">
+            <button class="btn-adjust" id="btnMinus" aria-label="Decrease">−</button>
+            <input
+              type="number"
+              class="card-input"
+              id="cardInput"
+              value="6"
+              min="1"
+              max="9999"
+              aria-label="Number of cards to gamble"
+            >
+            <button class="btn-adjust" id="btnPlus" aria-label="Increase">+</button>
+          </div>
+
+          <button class="btn-gamble" id="btnGamble">
+            <span class="btn-gamble-icon">✦</span>
+            &nbsp;Offer to Harvest&nbsp;
+            <span class="btn-gamble-icon">✦</span>
+          </button>
+
+          <div class="result-area">
+            <div class="result-box" id="resultBox" role="status" aria-live="polite">
+              <p class="result-eyebrow">Outcome</p>
+              <p class="result-title"  id="resultTitle"></p>
+              <p class="result-number" id="resultNumber"></p>
+              <p class="result-desc"   id="resultDesc"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── STATS ─────────────────────────────────────── -->
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">Total Rolls</span>
+          <span class="stat-value"       id="statRolls">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Doubled</span>
+          <span class="stat-value teal"  id="statDouble">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Burned</span>
+          <span class="stat-value red"   id="statBurn">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Best Result</span>
+          <span class="stat-value white" id="statBest">—</span>
+        </div>
+      </div>
+
+      <!-- ── HISTORY ────────────────────────────────────── -->
+      <section class="history-section" aria-label="Roll History">
+        <div class="section-head">
+          <h2>Roll History</h2>
+          <button class="btn-clear" id="btnClear">Clear All</button>
+        </div>
+        <table class="history-table" aria-label="Previous rolls">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Input</th>
+              <th scope="col">Outcome</th>
+              <th scope="col">Result</th>
+              <th scope="col">Δ</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr>
+              <td colspan="5" class="empty-history">
+                No rolls yet. Feed the device.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+    </main>
+
+    <footer>
+      &copy; Fan-made tool · Not affiliated with Grinding Gear Games
+    </footer>
+
+  </div><!-- /.page-wrapper -->
+
+  <script>
+    /* ══════════════════════════════════════════════════
+       HARVEST GAMBLE — main.js (inline)
+       All 25% outcomes: double · burn · same · modified
+    ══════════════════════════════════════════════════ */
+
+    // ── OUTCOME DEFINITIONS ─────────────────────────
+    const OUTCOMES = [
+      {
+        key:       'double',
+        weight:    25,
+        title:     '🌿 DOUBLED',
+        stateClass:'state-double',
+        badgeClass:'badge-double',
+        badgeText: 'Doubled',
+        desc: [
+          'Oshabi smiles. The seeds multiply.',
+          'The grove blooms twice in your honour.',
+          'Fortune from the Sacred Grove.',
+          'A bountiful harvest — cards spring anew.'
+        ],
+        compute: n => n * 2,
+        delta:   (i, r) => `+${r - i}`,
+        flashBg: 'rgba(0,229,160,0.22)',
+        particle:'#00e5a0'
+      },
+      {
+        key:       'burn',
+        weight:    25,
+        title:     '💀 BURNED',
+        stateClass:'state-burn',
+        badgeClass:'badge-burn',
+        badgeText: 'Burned',
+        desc: [
+          'The harvest consumes itself.',
+          'Oshabi claims her tithe in full.',
+          'Seeds wither and turn to pale ash.',
+          'The void swallows the offering whole.'
+        ],
+        compute: () => 0,
+        delta:   (i)  => `-${i}`,
+        flashBg: 'rgba(220,30,30,0.28)',
+        particle:'#ff4444'
+      },
+      {
+        key:       'same',
+        weight:    25,
+        title:     '⚖️ UNCHANGED',
+        stateClass:'state-same',
+        badgeClass:'badge-same',
+        badgeText: 'Unchanged',
+        desc: [
+          'The device hums and returns them whole.',
+          'Balance. The scales remain even.',
+          'Neither gain nor loss — a stalemate.',
+          'The grove gives nothing; takes nothing.'
+        ],
+        compute: n => n,
+        delta:   ()  => '±0',
+        flashBg: 'rgba(100,100,160,0.12)',
+        particle:'#8888cc'
+      },
+      {
+        key:       'modified',
+        weight:    25,
+        title:     '🌀 MODIFIED',
+        stateClass:'state-modified',
+        badgeClass:'badge-modified',
+        badgeText: 'Modified',
+        desc: [
+          'Strange energies reshape the offering.',
+          'The harvest twists the count sideways.',
+          "Oshabi's whim bends the numbers.",
+          'An unexpected transmutation stirs.'
+        ],
+        compute: (n) => {
+          let r;
+          do { r = Math.floor(Math.random() * (n + 2)) + 1; }
+          while (r === n || r === n * 2);
+          return r;
+        },
+        delta: (i, r) => r > i ? `+${r - i}` : `${r - i}`,
+        flashBg: 'rgba(0,212,200,0.18)',
+        particle:'#00d4c8'
+      }
+    ];
+
+    function weightedRandom(pool) {
+      const total = pool.reduce((s, o) => s + o.weight, 0);
+      let r = Math.random() * total;
+      for (const o of pool) { r -= o.weight; if (r <= 0) return o; }
+      return pool[pool.length - 1];
+    }
+
+    // ── STATE ────────────────────────────────────────
+    const appState = {
+      rolls: 0, doubled: 0, burned: 0, best: null, history: []
+    };
+
+    // ── DOM REFS ─────────────────────────────────────
+    const $ = id => document.getElementById(id);
+    const cardInput    = $('cardInput');
+    const btnGamble    = $('btnGamble');
+    const btnMinus     = $('btnMinus');
+    const btnPlus      = $('btnPlus');
+    const btnClear     = $('btnClear');
+    const resultBox    = $('resultBox');
+    const resultTitle  = $('resultTitle');
+    const resultNumber = $('resultNumber');
+    const resultDesc   = $('resultDesc');
+    const device       = $('device');
+    const flashOverlay = $('flashOverlay');
+    const historyBody  = $('historyBody');
+
+    // ── ADJUSTERS ────────────────────────────────────
+    btnMinus.addEventListener('click', () => {
+      const v = parseInt(cardInput.value) || 1;
+      if (v > 1) cardInput.value = v - 1;
+    });
+    btnPlus.addEventListener('click', () => {
+      cardInput.value = (parseInt(cardInput.value) || 1) + 1;
+    });
+    cardInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') btnGamble.click();
+    });
+
+    // ── MAIN GAMBLE HANDLER ──────────────────────────
+    btnGamble.addEventListener('click', () => {
+      const input = parseInt(cardInput.value);
+      if (!input || input < 1) { cardInput.focus(); return; }
+
+      const outcome = weightedRandom(OUTCOMES);
+      const result  = outcome.compute(input);
+      const delta   = outcome.delta(input, result);
+      const desc    = outcome.desc[Math.floor(Math.random() * outcome.desc.length)];
+
+      // update state
+      appState.rolls++;
+      if (outcome.key === 'double') appState.doubled++;
+      if (outcome.key === 'burn')   appState.burned++;
+      if (appState.best === null || result > appState.best) appState.best = result;
+
+      // screen flash
+      flashOverlay.style.background = outcome.flashBg;
+      flashOverlay.classList.remove('active');
+      void flashOverlay.offsetWidth; // reflow
+      flashOverlay.classList.add('active');
+
+      // device shake on burn
+      if (outcome.key === 'burn') {
+        device.classList.remove('shaking');
+        void device.offsetWidth;
+        device.classList.add('shaking');
+        device.addEventListener('animationend', () => device.classList.remove('shaking'), { once: true });
+      }
+
+      // particles
+      spawnParticles(outcome.particle, outcome.key === 'double' ? 45 : 22);
+
+      // update result display
+      resultBox.className = `result-box visible ${outcome.stateClass}`;
+      resultTitle.textContent  = outcome.title;
+      resultNumber.textContent = result === 0
+        ? '0 Cards'
+        : `${result} Card${result !== 1 ? 's' : ''}`;
+      resultDesc.textContent = desc;
+
+      // update stats
+      $('statRolls').textContent  = appState.rolls;
+      $('statDouble').textContent = appState.doubled;
+      $('statBurn').textContent   = appState.burned;
+      $('statBest').textContent   = appState.best !== null ? appState.best : '—';
+
+      // push to history and render
+      appState.history.unshift({ n: appState.rolls, input, outcome, result, delta });
+      renderHistory();
+    });
+
+    // ── HISTORY RENDER ───────────────────────────────
+    function renderHistory() {
+      if (!appState.history.length) {
+        historyBody.innerHTML = '<tr><td colspan="5" class="empty-history">No rolls yet. Feed the device.</td></tr>';
+        return;
+      }
+      historyBody.innerHTML = appState.history.slice(0, 30).map(h => {
+        const dColor = h.delta.startsWith('+') ? '#00e5a0'
+                     : h.delta.startsWith('-') ? '#ff4444'
+                     : '#8888bb';
+        return `
+          <tr>
+            <td style="color:var(--h-text-dim);font-family:'Cinzel',serif;font-size:0.72rem">${h.n}</td>
+            <td style="font-family:'Cinzel',serif;font-weight:600;color:var(--h-text-bright)">${h.input}</td>
+            <td><span class="badge ${h.outcome.badgeClass}">${h.outcome.badgeText}</span></td>
+            <td style="font-family:'Cinzel',serif;font-weight:600;color:var(--h-text-bright)">${h.result}</td>
+            <td style="font-family:'Cinzel',serif;color:${dColor};font-weight:700">${h.delta}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    // ── CLEAR ────────────────────────────────────────
+    btnClear.addEventListener('click', () => {
+      Object.assign(appState, { rolls: 0, doubled: 0, burned: 0, best: null, history: [] });
+      ['statRolls','statDouble','statBurn'].forEach(id => $(id).textContent = '0');
+      $('statBest').textContent = '—';
+      resultBox.classList.remove('visible');
+      renderHistory();
+    });
+
+    // ── PARTICLE SYSTEM ──────────────────────────────
+    const canvas  = $('particles');
+    const ctx     = canvas.getContext('2d');
+    let   ptcls   = [];
+
+    function resize() {
+      canvas.width  = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function spawnParticles(color, count) {
+      const rect = device.getBoundingClientRect();
+      const cx = rect.left + rect.width  / 2;
+      const cy = rect.top  + rect.height / 2;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.2 + Math.random() * 4.5;
+        ptcls.push({
+          x: cx, y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          life: 1,
+          decay: 0.013 + Math.random() * 0.022,
+          size: 1.5 + Math.random() * 3.5,
+          color
+        });
+      }
+    }
+
+    function animLoop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ptcls = ptcls.filter(p => p.life > 0);
+      for (const p of ptcls) {
+        p.x   += p.vx;
+        p.y   += p.vy;
+        p.vy  += 0.06;   // gravity
+        p.life -= p.decay;
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle   = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur  = 6;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur  = 0;
+      requestAnimationFrame(animLoop);
+    }
+    animLoop();
+  </script>
+
+</body>
+</html>
